@@ -74,6 +74,15 @@ jobs:
                ### Preguntas abiertas
                (solo si el issue es ambiguo; si no, escribí "Ninguna")
 
+            Formato del diagnóstico: el archivo se publica tal cual como comentario en GitHub, así que
+            tiene que ser Markdown válido según GitHub Flavored Markdown (GFM):
+            - Usá encabezados `##` / `###`, listas con `-` o `1.`, **negrita** e `código en línea` con backticks.
+            - Los fragmentos de código van en bloques con triple backtick y lenguaje (```js, ```html, ```css).
+            - Las referencias a código como `game.js:123`, dentro de backticks.
+            - Si usás tablas, que sean tablas GFM (`| col | col |` con fila separadora `|---|---|`).
+            - No uses HTML crudo, no envuelvas todo el contenido en un bloque de código y no agregues
+              texto fuera de las secciones pedidas (nada de preámbulos ni despedidas).
+
             No modifiques ningún otro archivo del repositorio y no publiques comentarios: el workflow publica el diagnóstico.
 
       - name: Publicar o actualizar comentario de diagnóstico
