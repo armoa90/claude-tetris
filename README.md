@@ -43,6 +43,20 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
 - **Power-up bomba 💣**: cuando la pila supera la mitad del tablero, la siguiente pieza es una bomba 1×1. Al aterrizar destruye un área de **3×3** centrada en ella (10 pts × nivel por bloque destruido). Los bloques de encima quedan flotando. Sale una sola bomba por cruce: para recibir otra, la pila debe bajar de la mitad y volver a subir.
+- **Tabla de records local** 🏆: pantalla de inicio con el **top 5** (nombre, puntos, líneas, mejor combo, nivel y fecha) y botón **Jugar**. Al terminar, si la puntuación entra en el top 5 se pide el nombre (máx. 12 caracteres, `Enter` o **Guardar**) y la fila nueva se resalta. También se guardan el **mejor combo** y el **máximo de líneas** históricos. El botón **Borrar records** (con confirmación) los elimina.
+- **Combo**: número de piezas consecutivas que limpian al menos una línea; se reinicia con cualquier pieza (o bomba) que no limpie.
+
+### Persistencia
+
+Todo se guarda en `localStorage` (si no está disponible, el juego funciona igual sin guardar):
+
+| Clave           | Contenido                                                                 |
+| --------------- | ------------------------------------------------------------------------- |
+| `highscores`    | Top 5 `[{name, score, lines, combo, level, date}]` ordenado por `score`   |
+| `records-stats` | `{bestCombo, maxLines}` históricos, actualizados al acabar cada partida   |
+| `theme`         | Tema elegido (`light` / `dark`)                                           |
+
+Si el JSON guardado está corrupto se trata como una lista vacía.
 
 ---
 
@@ -122,6 +136,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 ### Flujo del juego
 
 ```
+carga → pantalla de inicio (records) → botón "Jugar"
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
@@ -137,7 +152,7 @@ init()
    keydown → mover / rotar / soft-drop / hard-drop / pausa
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over** con la tabla de records (y el campo de nombre si la puntuación entra en el top 5).
 
 ---
 
