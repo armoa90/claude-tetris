@@ -35,6 +35,30 @@
   border-color: var(--accent);
 }
 
+/* ---- Skins ---- */
+/* Neón: fondo negro en tablero y "next" con ambos temas */
+:root[data-skin="neon"] {
+  --canvas-bg: #000000; --canvas-border: #1f1f2e;
+  --grid: #12121c; --block-edge: transparent;
+}
+
+#skin-select {
+  position: fixed;
+  top: 54px; /* debajo de #theme-toggle */
+  right: 16px;
+  background: var(--board-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 6px 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+#skin-select:hover {
+  border-color: var(--accent);
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -76,8 +100,8 @@ body {
 
 #board {
   display: block;
-  border: 1px solid var(--border);
-  background: var(--board-bg);
+  border: 1px solid var(--canvas-border, var(--border));
+  background: var(--canvas-bg, var(--board-bg));
   border-radius: 4px;
   box-shadow: 0 0 40px var(--shadow);
 }
@@ -114,8 +138,8 @@ body {
 
 #next-canvas {
   display: block;
-  border: 1px solid #2a2a3a;
-  background: #1a1a25;
+  border: 1px solid var(--canvas-border, var(--border));
+  background: var(--canvas-bg, var(--board-bg));
   border-radius: 4px;
 }
 

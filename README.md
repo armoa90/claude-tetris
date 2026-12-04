@@ -25,6 +25,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
   - [Tecnologías](#tecnologías)
   - [Estructura del proyecto](#estructura-del-proyecto)
   - [Personalización](#personalización)
+    - [Skins](#skins)
   - [Licencia](#licencia)
 
 ---
@@ -43,6 +44,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
 - **Power-up bomba 💣**: cuando la pila supera la mitad del tablero, la siguiente pieza es una bomba 1×1. Al aterrizar destruye un área de **3×3** centrada en ella (10 pts × nivel por bloque destruido). Los bloques de encima quedan flotando. Sale una sola bomba por cruce: para recibir otra, la pila debe bajar de la mitad y volver a subir.
+- **Skins visuales** 🎨: selector bajo el botón de tema para elegir entre **Retro**, **Neón**, **Pastel** y **Pixel art**. La elección se guarda en `localStorage` y se aplica al instante, incluso en pausa.
 
 ---
 
@@ -174,11 +176,31 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores             |
+| `COLORS`       | Paleta de la skin Retro (índices 1–9)    | 9 colores             |
+| `SKINS`        | Skins disponibles (paleta + dibujo)      | 4 skins               |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
+
+### Skins
+
+El aspecto de los bloques lo define la skin activa. Se elige con el selector `#skin-select` (esquina superior derecha, bajo el botón de tema) y se guarda en `localStorage('skin')`; un valor inválido vuelve a **Retro**.
+
+| Skin     | Aspecto                                                                   |
+| -------- | ------------------------------------------------------------------------- |
+| `retro`  | Bloques cuadrados con colores planos (por defecto, el estilo clásico).    |
+| `neon`   | Fondo negro y contornos luminosos con resplandor (`shadowBlur`).          |
+| `pastel` | Colores suaves y esquinas redondeadas (`roundRect` con fallback `arcTo`). |
+| `pixel`  | Textura de píxeles con luces arriba-izquierda y sombras abajo-derecha.    |
+
+Cada entrada de `SKINS` en `game.js` tiene:
+
+- `name`: texto que aparece en el selector.
+- `colors`: paleta indexada igual que las piezas (1–7 estándar, 8 tuerca, 9 bomba).
+- `drawCell(context, x, y, color, size, alpha)`: dibuja una celda; `drawBlock` delega en ella. `alpha` solo llega definido (0.2) para la pieza fantasma.
+
+Para añadir una skin basta con agregar una entrada a `SKINS` (el selector se rellena solo). Si necesita fondos propios, usa el atributo `data-skin` de `<html>` en `style.css` y sobrescribe `--canvas-bg`, `--canvas-border` o `--grid`, como hace Neón. Las skins conviven con el tema claro/oscuro.
 
 ---
 
