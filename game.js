@@ -14,9 +14,12 @@ const COLORS = [
   '#90caf9', // J - pale blue
   '#ffb74d', // L - orange
   '#b0bec5', // N - tuerca (gris acero)
+  '#ff5252', // B - bomba (power-up, no sale en randomPiece)
 ];
 
 const NUT = 8;
+const BOMB = 9;
+const EXPLOSION_MS = 300;
 
 const PIECES = [
   null,
@@ -68,6 +71,7 @@ function loadTheme() {
 }
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let bombArmed, explosion;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -77,6 +81,32 @@ function randomPiece() {
   const type = Math.floor(Math.random() * (PIECES.length - 1)) + 1;
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
+}
+
+// Power-up: bomba 1x1 que al aterrizar destruye un área de 3x3
+function createBomb() {
+  return { type: BOMB, shape: [[BOMB]], x: Math.floor(COLS / 2), y: 0 };
+}
+
+// ¿Hay algún bloque en la mitad superior del tablero?
+function stackAboveMiddle() {
+  return board.slice(0, ROWS / 2).some(row => row.some(v => v));
+}
+
+function explode(cx, cy) {
+  let destroyed = 0;
+  for (let r = cy - 1; r <= cy + 1; r++) {
+    for (let c = cx - 1; c <= cx + 1; c++) {
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) continue;
+      if (board[r][c]) {
+        board[r][c] = 0;
+        destroyed++;
+      }
+    }
+  }
+  score += destroyed * 10 * level;
+  explosion = { x: cx, y: cy, t: performance.now() };
+  updateHUD();
 }
 
 function collide(shape, ox, oy) {
@@ -163,14 +193,25 @@ function softDrop() {
 }
 
 function lockPiece() {
-  merge();
+  if (current.type === BOMB) {
+    explode(current.x, current.y);
+  } else {
+    merge();
+  }
   clearLines();
   spawn();
 }
 
 function spawn() {
   current = next;
-  next = randomPiece();
+  const high = stackAboveMiddle();
+  if (!high) bombArmed = true; // se rearma al bajar de la mitad
+  if (high && bombArmed && current.type !== BOMB) {
+    next = createBomb();
+    bombArmed = false;
+  } else {
+    next = randomPiece();
+  }
   if (collide(current.shape, current.x, current.y)) {
     endGame();
   }
@@ -183,8 +224,65 @@ function updateHUD() {
   levelEl.textContent = level;
 }
 
+// Dibuja la bomba: esfera oscura con borde rojo, brillo, mecha y chispa
+function drawBomb(context, x, y, size, alpha) {
+  const cx = (x + 0.5) * size;
+  const cy = (y + 0.55) * size;
+  const rad = size * 0.32;
+  context.globalAlpha = alpha ?? 1;
+  // cuerpo
+  context.fillStyle = '#212121';
+  context.beginPath();
+  context.arc(cx, cy, rad, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = COLORS[BOMB];
+  context.lineWidth = Math.max(1.5, size * 0.07);
+  context.stroke();
+  // brillo
+  context.fillStyle = 'rgba(255,255,255,0.35)';
+  context.beginPath();
+  context.arc(cx - rad * 0.35, cy - rad * 0.35, rad * 0.25, 0, Math.PI * 2);
+  context.fill();
+  // mecha
+  context.strokeStyle = '#8d6e63';
+  context.lineWidth = Math.max(1.5, size * 0.06);
+  context.beginPath();
+  context.moveTo(cx + rad * 0.5, cy - rad * 0.8);
+  context.quadraticCurveTo(cx + rad * 0.9, cy - rad * 1.3, cx + rad * 1.1, cy - rad * 1.2);
+  context.stroke();
+  // chispa
+  context.fillStyle = '#ffd54f';
+  context.beginPath();
+  context.arc(cx + rad * 1.1, cy - rad * 1.2, size * 0.07, 0, Math.PI * 2);
+  context.fill();
+  context.globalAlpha = 1;
+}
+
+// Recuadro rojo translúcido con el área 3x3 que destruirá la bomba
+function drawBlastArea(x, y) {
+  ctx.fillStyle = 'rgba(255,82,82,0.15)';
+  ctx.fillRect((x - 1) * BLOCK, (y - 1) * BLOCK, BLOCK * 3, BLOCK * 3);
+  ctx.strokeStyle = 'rgba(255,82,82,0.6)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 3]);
+  ctx.strokeRect((x - 1) * BLOCK + 0.5, (y - 1) * BLOCK + 0.5, BLOCK * 3 - 1, BLOCK * 3 - 1);
+  ctx.setLineDash([]);
+}
+
+// Destello naranja que se desvanece tras la explosión
+function drawExplosion() {
+  if (!explosion) return;
+  const elapsed = performance.now() - explosion.t;
+  if (elapsed >= EXPLOSION_MS) { explosion = null; return; }
+  ctx.globalAlpha = 1 - elapsed / EXPLOSION_MS;
+  ctx.fillStyle = '#ff9800';
+  ctx.fillRect((explosion.x - 1) * BLOCK, (explosion.y - 1) * BLOCK, BLOCK * 3, BLOCK * 3);
+  ctx.globalAlpha = 1;
+}
+
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
+  if (colorIndex === BOMB) { drawBomb(context, x, y, size, alpha); return; }
   const color = COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
   context.fillStyle = color;
@@ -237,8 +335,11 @@ function draw() {
     for (let c = 0; c < COLS; c++)
       drawBlock(ctx, c, r, board[r][c], BLOCK);
 
+  drawExplosion();
+
   // ghost
   const gy = ghostY();
+  if (current.type === BOMB) drawBlastArea(current.x, gy);
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       if (current.shape[r][c])
@@ -314,6 +415,8 @@ function init() {
   gameOver = false;
   dropInterval = 1000;
   dropAccum = 0;
+  bombArmed = true;
+  explosion = null;
   lastTime = performance.now();
   next = randomPiece();
   spawn();

@@ -42,6 +42,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Power-up bomba 💣**: cuando la pila supera la mitad del tablero, la siguiente pieza es una bomba 1×1. Al aterrizar destruye un área de **3×3** centrada en ella (10 pts × nivel por bloque destruido). Los bloques de encima quedan flotando. Sale una sola bomba por cruce: para recibir otra, la pila debe bajar de la mitad y volver a subir.
 
 ---
 
